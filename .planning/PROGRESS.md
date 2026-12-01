@@ -4,10 +4,9 @@ A native macOS GUI for starting AI coding sessions in Terminal.
 Repo: https://github.com/jamisonhill/claude-launcher (public, MIT — repo name
 kept through the rebrand; the download counter reads from its releases)
 
-**Status: 1.0.6 is live everywhere — release, DMG, tap and website, all
-verified against the live site. Apple's account block cleared on its own; the
-model selector tracks the newest model per family. Next up is the feature
-backlog: `-n/--name` and session control.**
+**Status: 1.0.8 is live — release, cask, update feed and website, and an
+in-place Sparkle update from 1.0.7.9 → 1.0.8 verified on this Mac. Next up is
+session control and tests.**
 
 ---
 
@@ -17,66 +16,31 @@ backlog: `-n/--name` and session control.**
 ## Phase 4 — Curated library, sections, themes, flags [COMPLETE]
 ## Phase 5 — Distribution: signing, notarization, tap [COMPLETE]
 ## Phase 6 — Polish: icon, theme trim, resume notes, first command [COMPLETE]
+## Phase 7 — Multi-tool support and rebrand [COMPLETE]
+## Phase 8 — 1.0.7/1.0.8: projects, themes, support site, updates [COMPLETE]
 
-## Phase 7 — Multi-tool support and rebrand [IN PROGRESS]
-- [x] **Tools are described, not assumed** — `AITools.swift` holds each CLI's
-      binary and option groups; the panel renders only what the selected tool
-      declares, so no code path can emit a flag that tool would reject.
-- [x] Built-ins: Claude Code (unchanged flags) and Gemini CLI
-      (`--approval-mode` only — its values are enumerated by `gemini --help`;
-      `-m` exists but its accepted model names are not published, so a picker
-      would be guesswork). Nothing in the app is transcribed from docs.
-- [x] Custom tools + per-tool extra arguments in Settings → AI Tools. This is
-      the route for Codex, which is **not installed on this Mac** and so could
-      not be verified even once.
-- [x] Detection: a tool appears only once its binary resolves. `command -v` can
-      name a path that doesn't exist, so the result is checked for
-      executability rather than trusted.
-- [x] Backward compatible: option ids match the old enum raw values, and Claude
-      keeps the bare project-path key while other tools get a suffixed one.
-      Verified against the real 44-project library.
-- [x] **Rebrand to OWL — AI Launcher** across every public surface: bundle,
-      Dock, window title, DMG, cask, website, README.
-- [x] Deliberately *not* renamed: SwiftPM target, bundle id, and
-      `~/Library/Application Support/ClaudeLauncher` (renaming it would orphan
-      every existing library), and the GitHub repo.
-- [x] **1.0.5 shipped** — release, DMG, tap and website all live and verified.
-      The previous pause note claimed none of this had happened; it had, minutes
-      after the note was written.
-- [x] Pushed `bug-reporting`.
-- [x] **Model selector follows the newest model per family** — `--model` gets the
-      alias (`opus`, `fable`, `sonnet`, `haiku`), which the CLI resolves to the
-      latest release, instead of ids that rot. Three of the four pins were a
-      generation stale. Verified against claude 2.1.290: each alias reports the
-      model it actually ran.
-- [x] Model subtitles rewritten — "Opus — Most capable" stopped being true once
-      Fable shipped, and both subtitles were steering the pick wrong.
-- [x] **1.0.6 published** — notarization Accepted (`fc46f9d8`), stapled and
-      Gatekeeper-verified. The 403 agreement block cleared on Apple's side
-      while the work was paused; nothing here had to change to unblock it.
-- [x] Website bumped to 1.0.6 and deployed. Live download is byte-identical to
-      the notarized DMG (1,020,950 bytes), and the cask matches its sha256.
-- [ ] ← PAUSED HERE `-n/--name` flag (session name *and* Terminal window title).
-- [ ] Session control: `--continue` / `--resume` / `--fork-session`.
-- [ ] No automated tests exist; scanner and tool-flag building are the
-      obvious candidates.
+## Phase 9 — Sessions and quality [NEXT]
+- [ ] ← PAUSED HERE Session control: `--continue` / `--resume` /
+      `--fork-session`. `--name` (1.0.7) already names each session after the
+      project, so resumed sessions are findable.
+- [ ] Custom first commands (fb-ee60714e is marked done in REPORTS.md but the
+      picker is still the fixed `/start` and `/resume-work`).
+- [ ] No automated tests exist; scanner, tool-flag building and the resume-note
+      parser are the obvious candidates.
+- [ ] Listing version bump is still manual after `publish.sh` (owl.md
+      `download.version/assetName/size` in the website repo).
 
 ---
 
 ## Known caveats
 
-- `./build.sh --install` overwrites the Homebrew-managed copy in
-  `/Applications` and confuses `brew upgrade`. For dev work run `./build.sh`
-  alone and launch from `dist/`.
-- `build.sh` still hardcodes `VERSION="1.0.2"`, so local dev builds misreport
-  their version. Releases are unaffected — `publish.sh` passes the real one.
+- `./build.sh --install` overwrites the copy in `/Applications`. For dev work
+  run `./build.sh` alone and launch from `dist/`.
 - The tap's cask is generated by `publish.sh`. Edit
-  `Casks/owl-ai-launcher.rb.template` here, never the copy in the tap. The old
-  `claude-launcher.rb` was removed from the tap when 1.0.5 published.
-- Picking a theme installs `OWL — <name>` profiles into Terminal. Legacy
-  `Claude — <name>` and `Claude - <name>` profiles from before the rename are
-  still there; all are filtered out of the picker, and deleting them is
-  cosmetic. That filter is load-bearing — an unmatched profile gets offered as
-  a base for a new one, which is what produced `Claude - Claude - Clear Dark`.
+  `Casks/owl-ai-launcher.rb.template` here, never the copy in the tap.
+- Copies before 1.0.8 have no updater; those users update by hand once.
+- Never change `SUPublicEDKey` (build.sh/release.sh): installed copies would
+  refuse every update. The private half is the shared Obed Works key in the
+  login Keychain.
 - Codex support is unverified by design. If it's ever installed here, promote
   it from a custom tool to a built-in and check its flags first.
