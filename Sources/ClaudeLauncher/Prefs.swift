@@ -16,7 +16,55 @@ import Foundation
 // somebody's configuration.
 
 enum AppPaths {
+
+    /// The home folder that `~` means in paths the app shows and stores.
+    ///
+    /// Debug builds can point this, and the support folder below, at a
+    /// made-up setup (OWL_DEMO_HOME and OWL_DEMO_DIR) so the support-site
+    /// screenshots never show anyone's real projects. Release builds ignore
+    /// both variables.
+    static var home: String {
+        #if DEBUG
+        if let demo = ProcessInfo.processInfo.environment["OWL_DEMO_HOME"] { return demo }
+        #endif
+        return NSHomeDirectory()
+    }
+
+    /// A path as the screen should show it. Unchanged in normal use; in the
+    /// screenshot demo, both the made-up home and the real one read as "~",
+    /// so no real username appears on the support site.
+    static func forDisplay(_ text: String) -> String {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["OWL_DEMO_HOME"] != nil {
+            return text
+                .replacingOccurrences(of: home, with: "~")
+                .replacingOccurrences(of: NSHomeDirectory(), with: "~")
+        }
+        #endif
+        return text
+    }
+
+    /// Screenshot demo only: open the launch panel scrolled to the bottom.
+    static var demoScrollsToBottom: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.environment["OWL_DEMO_SCROLL_BOTTOM"] != nil
+        #else
+        return false
+        #endif
+    }
+
+    /// Expands a leading `~` against `home`.
+    static func expandingTilde(_ path: String) -> String {
+        guard path == "~" || path.hasPrefix("~/") else { return path }
+        return home + path.dropFirst()
+    }
+
     static var supportDirectory: URL {
+        #if DEBUG
+        if let demo = ProcessInfo.processInfo.environment["OWL_DEMO_DIR"] {
+            return URL(fileURLWithPath: demo, isDirectory: true)
+        }
+        #endif
         let base = FileManager.default.urls(for: .applicationSupportDirectory,
                                             in: .userDomainMask).first!
         let dir = base.appendingPathComponent("ClaudeLauncher", isDirectory: true)

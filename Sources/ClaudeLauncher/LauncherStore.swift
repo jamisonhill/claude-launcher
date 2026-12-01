@@ -240,9 +240,9 @@ final class LauncherStore: ObservableObject {
 
     var commandPreview: String {
         guard let project = selectedProject else { return "" }
-        return Launcher.commandPreview(project: project,
-                                       options: launchOptions,
-                                       toolPath: selectedToolPath)
+        return AppPaths.forDisplay(Launcher.commandPreview(project: project,
+                                                           options: launchOptions,
+                                                           toolPath: selectedToolPath))
     }
 
     // MARK: - Tools
@@ -452,7 +452,7 @@ final class LauncherStore: ObservableObject {
     }
 
     private func abbreviatingHome(_ path: String) -> String {
-        let home = NSHomeDirectory()
+        let home = AppPaths.home
         return path.hasPrefix(home) ? "~" + String(path.dropFirst(home.count)) : path
     }
 
@@ -671,9 +671,9 @@ final class LauncherStore: ObservableObject {
             return (project.path as NSString).deletingLastPathComponent
         }
         if let root = roots.first {
-            return (root as NSString).expandingTildeInPath
+            return AppPaths.expandingTilde(root)
         }
-        return NSHomeDirectory()
+        return AppPaths.home
     }
 
     /// Lets the user pick a parent folder for a new project. Returns nil if

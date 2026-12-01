@@ -68,10 +68,11 @@ struct SettingsView: View {
                 Text("Terminal Themes")
                     .font(.system(size: 13, weight: .semibold))
                 Text("""
-                     Themes come from the profiles installed in Terminal — the five \
-                     most distinct dark ones. Picking one installs a copy named \
-                     "OWL — <name>" so your own profiles are never modified. \
-                     Manage them in Terminal → Settings → Profiles.
+                     Six themes are built in, alongside the five most distinct \
+                     dark profiles already installed in Terminal. A themed \
+                     launch adds a copy named "OWL - <name>" to Terminal and \
+                     removes copies no open window is using, so your own \
+                     profiles are never modified.
                      """)
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
@@ -178,7 +179,7 @@ private struct AIToolsSection: View {
                             .foregroundStyle(.tertiary)
                     }
                 }
-                Text(resolved.path ?? "not installed — `\(resolved.tool.binary)` wasn't found")
+                Text(resolved.path.map(AppPaths.forDisplay) ?? "not installed — `\(resolved.tool.binary)` wasn't found")
                     .font(.system(size: 10, design: .monospaced))
                     .foregroundStyle(resolved.isInstalled ? Color.secondary : Color.orange)
                     .lineLimit(1)

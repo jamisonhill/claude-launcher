@@ -1,0 +1,692 @@
+[
+ {
+  "out": "welcome.png",
+  "src": "welcome",
+  "width": 1600,
+  "marks": [
+   {
+    "ax": [
+     [
+      "Choose Folder…",
+      2
+     ]
+    ],
+    "n": 1,
+    "badge": "r"
+   },
+   {
+    "ax": [
+     "New Project…"
+    ],
+    "n": 2,
+    "badge": "r"
+   }
+  ]
+ },
+ {
+  "out": "picker.png",
+  "src": "picker",
+  "width": 1400,
+  "crop": {
+   "ax": [
+    "Choose your projects",
+    "Add 13",
+    "acme-storefront, ~/Code/acme-storefront, .git"
+   ],
+   "grow": 36
+  },
+  "marks": [
+   {
+    "ax": [
+     "acme-storefront, ~/Code/acme-storefront, .git",
+     "photo-renamer, ~/Code/photo-renamer, .git"
+    ],
+    "n": 1,
+    "badge": "l"
+   },
+   {
+    "ax": [
+     "All",
+     "Likely"
+    ],
+    "n": 2,
+    "badge": "l"
+   },
+   {
+    "ax": [
+     "Add 13"
+    ],
+    "n": 3,
+    "badge": "t"
+   }
+  ]
+ },
+ {
+  "out": "tour-top.png",
+  "src": "main-top",
+  "width": 1800,
+  "marks": [
+   {
+    "box": [
+     18,
+     102,
+     514,
+     158
+    ],
+    "n": 1,
+    "badge": "r"
+   },
+   {
+    "box": [
+     20,
+     182,
+     512,
+     650
+    ],
+    "n": 2,
+    "badge": "r"
+   },
+   {
+    "box": [
+     20,
+     674,
+     512,
+     1414
+    ],
+    "n": 3,
+    "badge": "r"
+   },
+   {
+    "box": [
+     20,
+     1438,
+     512,
+     1580
+    ],
+    "n": 4,
+    "badge": "r"
+   },
+   {
+    "ax": [
+     "New Section"
+    ],
+    "n": 5,
+    "badge": "r"
+   },
+   {
+    "ax": [
+     [
+      "acme-storefront",
+      1
+     ],
+     "~/Code/acme-storefront",
+     [
+      "Favorite",
+      1
+     ]
+    ],
+    "n": 6,
+    "badge": "r"
+   },
+   {
+    "ax": [
+     "NEXT",
+     "Wire the checkout page to the new payments API."
+    ],
+    "grow": 10,
+    "n": 7,
+    "badge": "r"
+   },
+   {
+    "ax": [
+     "TOOL",
+     "/resume-work"
+    ],
+    "grow": 8,
+    "n": 8,
+    "badge": "r"
+   }
+  ]
+ },
+ {
+  "out": "tour-bottom.png",
+  "src": "main-bottom",
+  "width": 1800,
+  "marks": [
+   {
+    "ax": [
+     "TERMINAL THEME",
+     "Sepia"
+    ],
+    "grow": 8,
+    "n": 9,
+    "badge": "r"
+   },
+   {
+    "ax": [
+     "Launch"
+    ],
+    "n": 10,
+    "badge": "r"
+   },
+   {
+    "ax": [
+     "WILL RUN",
+     "cd '~/Code/acme-storefront' && '~/.local/bin/claude' --model opus --permission-mode acceptEdits --effort high --name acme-storefront"
+    ],
+    "grow": 10,
+    "n": 11,
+    "badge": "r"
+   }
+  ]
+ },
+ {
+  "out": "launch-options.png",
+  "src": "main-top",
+  "width": 1200,
+  "crop": {
+   "ax": [
+    "TOOL",
+    "/resume-work",
+    "Gemini CLI"
+   ],
+   "grow": 50
+  },
+  "marks": [
+   {
+    "ax": [
+     "Claude Code",
+     "Gemini CLI"
+    ],
+    "n": 1,
+    "badge": "r"
+   },
+   {
+    "ax": [
+     "MODEL",
+     "Haiku, Fastest, simple tasks"
+    ],
+    "n": 2,
+    "badge": "r"
+   },
+   {
+    "ax": [
+     "PERMISSIONS",
+     "Ask Each Time, Prompt for everything"
+    ],
+    "n": 3,
+    "badge": "r"
+   },
+   {
+    "ax": [
+     "EFFORT",
+     "Max"
+    ],
+    "n": 4,
+    "badge": "r"
+   },
+   {
+    "ax": [
+     "FIRST COMMAND",
+     "/resume-work"
+    ],
+    "n": 5,
+    "badge": "r"
+   }
+  ]
+ },
+ {
+  "out": "launch-run.png",
+  "src": "main-bottom",
+  "width": 1200,
+  "crop": {
+   "ax": [
+    "TERMINAL THEME",
+    "WILL RUN",
+    "cd '~/Code/acme-storefront' && '~/.local/bin/claude' --model opus --permission-mode acceptEdits --effort high --name acme-storefront",
+    "Launch"
+   ],
+   "grow": 50
+  },
+  "marks": [
+   {
+    "ax": [
+     "TERMINAL THEME",
+     "Sepia"
+    ],
+    "n": 6,
+    "badge": "r"
+   },
+   {
+    "ax": [
+     "Launch"
+    ],
+    "n": 7,
+    "badge": "r"
+   },
+   {
+    "ax": [
+     "WILL RUN",
+     "cd '~/Code/acme-storefront' && '~/.local/bin/claude' --model opus --permission-mode acceptEdits --effort high --name acme-storefront"
+    ],
+    "n": 8,
+    "badge": "r"
+   }
+  ]
+ },
+ {
+  "out": "row-menu.png",
+  "src": "row-menu",
+  "width": 1000,
+  "crop": [
+   0,
+   560,
+   1300,
+   1120
+  ],
+  "marks": [
+   {
+    "box": [
+     262,
+     805,
+     600,
+     850
+    ],
+    "n": 1,
+    "badge": "r"
+   },
+   {
+    "box": [
+     262,
+     853,
+     600,
+     898
+    ],
+    "n": 2,
+    "badge": "r"
+   },
+   {
+    "box": [
+     262,
+     900,
+     600,
+     945
+    ],
+    "n": 3,
+    "badge": "r"
+   }
+  ]
+ },
+ {
+  "out": "sort-menu.png",
+  "src": "sort-menu",
+  "width": 1000,
+  "crop": [
+   0,
+   560,
+   1300,
+   1100
+  ],
+  "marks": [
+   {
+    "box": [
+     472,
+     742,
+     748,
+     952
+    ],
+    "n": 5,
+    "badge": "r"
+   }
+  ]
+ },
+ {
+  "out": "rename.png",
+  "src": "rename",
+  "width": 900,
+  "crop": {
+   "ax": [
+    "Rename Project",
+    "Rename"
+   ],
+   "grow": 50
+  },
+  "marks": [
+   {
+    "ax": [
+     [
+      "Harbor Dental",
+      3
+     ]
+    ],
+    "n": 3,
+    "badge": "l"
+   }
+  ]
+ },
+ {
+  "out": "search.png",
+  "src": "search",
+  "width": 700,
+  "crop": [
+   0,
+   80,
+   560,
+   380
+  ],
+  "marks": [
+   {
+    "ax": [
+     "api"
+    ],
+    "n": 1,
+    "badge": "r"
+   }
+  ]
+ },
+ {
+  "out": "new-project.png",
+  "src": "new-project",
+  "width": 1100,
+  "crop": {
+   "ax": [
+    "New Project",
+    "Create & Launch",
+    "podcast-site"
+   ],
+   "grow": 60
+  },
+  "marks": [
+   {
+    "ax": [
+     "podcast-site"
+    ],
+    "n": 2,
+    "badge": "r"
+   },
+   {
+    "ax": [
+     "~/Code",
+     "Choose…"
+    ],
+    "n": 3,
+    "badge": "r"
+   },
+   {
+    "ax": [
+     [
+      "Claude Code",
+      2
+     ]
+    ],
+    "n": 4,
+    "badge": "r"
+   },
+   {
+    "ax": [
+     "Claude Code · Opus · Accept Edits · High"
+    ],
+    "n": 5,
+    "badge": "r"
+   },
+   {
+    "ax": [
+     "Create & Launch"
+    ],
+    "n": 6,
+    "badge": "b"
+   }
+  ]
+ },
+ {
+  "out": "resume-next.png",
+  "src": "main-top",
+  "width": 1400,
+  "crop": {
+   "ax": [
+    [
+     "acme-storefront",
+     1
+    ],
+    "Last opened 12 minutes ago",
+    "Wire the checkout page to the new payments API."
+   ],
+   "grow": 40
+  },
+  "marks": [
+   {
+    "ax": [
+     "NEXT",
+     "Wire the checkout page to the new payments API."
+    ],
+    "grow": 10,
+    "n": 1,
+    "badge": "r"
+   }
+  ]
+ },
+ {
+  "out": "resume-blocked.png",
+  "src": "blocked",
+  "width": 1400,
+  "crop": {
+   "ax": [
+    [
+     "northwind-api",
+     1
+    ],
+    "Last opened 1 day ago",
+    "waiting on staging database credentials from the client."
+   ],
+   "grow": 40
+  },
+  "marks": [
+   {
+    "ax": [
+     "BLOCKED",
+     "waiting on staging database credentials from the client."
+    ],
+    "grow": 10,
+    "n": 2,
+    "badge": "r"
+   }
+  ]
+ },
+ {
+  "out": "themes.png",
+  "src": "main-bottom",
+  "width": 1100,
+  "crop": {
+   "ax": [
+    "TERMINAL THEME",
+    "Sepia",
+    "Colors the Terminal window so concurrent sessions are tellable apart. The window is titled after the project."
+   ],
+   "grow": 40
+  },
+  "marks": [
+   {
+    "ax": [
+     [
+      "Default",
+      2
+     ],
+     "Sepia"
+    ],
+    "n": 1,
+    "badge": "r"
+   }
+  ]
+ },
+ {
+  "out": "gemini.png",
+  "src": "gemini",
+  "width": 1200,
+  "crop": {
+   "ax": [
+    "TOOL",
+    "Set a model with -m in this tool's extra arguments (Settings → AI Tools).",
+    "Gemini CLI"
+   ],
+   "grow": 50
+  },
+  "marks": [
+   {
+    "ax": [
+     "Claude Code",
+     "Gemini CLI"
+    ],
+    "n": 1,
+    "badge": "r"
+   },
+   {
+    "ax": [
+     "APPROVAL MODE",
+     "Ask, Prompt for approval"
+    ],
+    "n": 2,
+    "badge": "r"
+   }
+  ]
+ },
+ {
+  "out": "settings.png",
+  "src": "settings",
+  "width": 1000,
+  "crop": {
+   "ax": [
+    "OWL — AI Launcher Settings"
+   ]
+  },
+  "marks": [
+   {
+    "ax": [
+     "Main Folders",
+     "Add",
+     "Choose Projects…"
+    ],
+    "grow": 6,
+    "n": 1,
+    "badge": "r"
+   },
+   {
+    "ax": [
+     "AI Tools",
+     "Add Tool…",
+     "/opt/homebrew/bin/gemini"
+    ],
+    "grow": 6,
+    "n": 2,
+    "badge": "r"
+   },
+   {
+    "ax": [
+     "Terminal Themes",
+     "Available: Amber, Clear Dark, Forest, Grass, Homebrew, Ice, Midnight, Ocean, Plum, Red Sands, Sepia"
+    ],
+    "grow": 6,
+    "n": 3,
+    "badge": "r"
+   },
+   {
+    "ax": [
+     "Show Config Files…"
+    ],
+    "n": 4,
+    "badge": "t"
+   }
+  ]
+ },
+ {
+  "out": "settings-tools.png",
+  "src": "settings",
+  "width": 1000,
+  "crop": {
+   "ax": [
+    "AI Tools",
+    "Add Tool…",
+    "/opt/homebrew/bin/gemini"
+   ],
+   "grow": 40
+  },
+  "marks": [
+   {
+    "ax": [
+     [
+      "Claude Code",
+      2
+     ],
+     "/opt/homebrew/bin/gemini"
+    ],
+    "grow": 30,
+    "n": 1,
+    "badge": "l"
+   },
+   {
+    "ax": [
+     [
+      "Edit",
+      1
+     ],
+     [
+      "Edit",
+      2
+     ]
+    ],
+    "grow": 6,
+    "n": 2,
+    "badge": "r"
+   },
+   {
+    "ax": [
+     "Add Tool…"
+    ],
+    "n": 3,
+    "badge": "t"
+   }
+  ]
+ },
+ {
+  "out": "feedback.png",
+  "src": "feedback",
+  "width": 1400,
+  "crop": {
+   "ax": [
+    [
+     "Send Feedback",
+     1
+    ]
+   ]
+  },
+  "marks": [
+   {
+    "ax": [
+     "Type"
+    ],
+    "n": 2,
+    "badge": "r"
+   },
+   {
+    "ax": [
+     "Description"
+    ],
+    "n": 3,
+    "badge": "r"
+   },
+   {
+    "ax": [
+     "Not Sure"
+    ],
+    "n": 4,
+    "badge": "l"
+   },
+   {
+    "ax": [
+     "Send"
+    ],
+    "n": 5,
+    "badge": "b"
+   }
+  ]
+ }
+]

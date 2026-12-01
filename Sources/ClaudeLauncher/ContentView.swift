@@ -432,6 +432,9 @@ private struct LaunchPanel: View {
             .padding(24)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        // Nil in normal use. The screenshot demo can open scrolled to the
+        // bottom, where the theme picker and Launch button are.
+        .defaultScrollAnchor(AppPaths.demoScrollsToBottom ? .bottom : nil)
     }
 
     private var contentWidth: CGFloat { 430 }

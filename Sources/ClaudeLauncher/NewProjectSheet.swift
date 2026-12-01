@@ -30,7 +30,7 @@ struct NewProjectSheet: View {
 
     /// Home-relative path for display.
     private var displayLocation: String {
-        let home = NSHomeDirectory()
+        let home = AppPaths.home
         return location.hasPrefix(home) ? "~" + String(location.dropFirst(home.count)) : location
     }
 

@@ -39,7 +39,7 @@ enum ProjectScanner {
         let excludes = Set(config.excludes)
 
         for rawRoot in config.roots {
-            let rootPath = (rawRoot as NSString).expandingTildeInPath
+            let rootPath = AppPaths.expandingTilde(rawRoot)
             guard isDirectory(rootPath) else { continue }
             walk(path: rootPath, depth: 0, excludes: excludes, into: &results)
         }
@@ -166,7 +166,7 @@ enum ProjectScanner {
 
     /// Replaces the home directory prefix with "~" for display.
     private static func abbreviate(_ path: String) -> String {
-        let home = NSHomeDirectory()
+        let home = AppPaths.home
         return path.hasPrefix(home) ? "~" + String(path.dropFirst(home.count)) : path
     }
 }
