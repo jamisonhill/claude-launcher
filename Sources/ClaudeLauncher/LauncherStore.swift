@@ -234,7 +234,8 @@ final class LauncherStore: ObservableObject {
                       permissionID: permissionID,
                       effortID: effortID,
                       terminalTheme: terminalTheme,
-                      firstCommand: firstCommand)
+                      firstCommand: firstCommand,
+                      sessionName: selectedProject.map(displayName(for:)))
     }
 
     var commandPreview: String {
@@ -741,7 +742,7 @@ final class LauncherStore: ObservableObject {
             return "Something named “\(name)” already exists there."
         }
 
-        guard let options = newProjectOptions(toolID: toolID) else {
+        guard var options = newProjectOptions(toolID: toolID) else {
             return "That tool isn't available."
         }
 
@@ -754,6 +755,9 @@ final class LauncherStore: ObservableObject {
         }
 
         let project = ProjectScanner.project(at: folderPath)
+        // The panel's options belong to whatever project was selected; this
+        // session is named after the new folder instead.
+        options.sessionName = project.name
         do {
             try Launcher.launch(project: project, options: options)
         } catch {

@@ -26,6 +26,9 @@ struct LaunchOptions {
     var terminalTheme: String?
     /// Slash command to run as the opening prompt, or nil to start empty.
     var firstCommand: FirstCommand?
+    /// Name for the session and its Terminal window: the project's alias, or
+    /// its folder name. Nil leaves the tool to name things itself.
+    var sessionName: String?
 }
 
 enum Launcher {
@@ -114,6 +117,11 @@ enum Launcher {
         append(tool.permissionGroup, options.permissionID)
         append(tool.effortGroup, options.effortID)
 
+        if let flag = tool.sessionNameFlag,
+           let name = options.sessionName, !name.isEmpty {
+            args += [flag, name]
+        }
+
         args += tool.extraArguments
 
         // The prompt is positional and must come after every flag, so it stays
@@ -185,6 +193,8 @@ enum Launcher {
         #!/bin/zsh -l
         cd \(shellQuote(project.path)) || exit 1
         clear
+        # Title the window and tab after the project, for every tool and theme.
+        printf '\\033]0;%s\\007' \(shellQuote(options.sessionName ?? project.name))
         exec \(shellQuote(toolPath)) \(flags)
         """
 

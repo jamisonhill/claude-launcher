@@ -68,6 +68,12 @@ struct AITool: Identifiable, Codable, Hashable {
     /// Claude's "/resume-work" would arrive at another tool as literal text.
     var supportsFirstCommand: Bool = false
 
+    /// Flag that names the session, which the tool then shows as its terminal
+    /// title. Without it the tool overwrites the window title with its own
+    /// text. Nil for tools with no such flag; their windows still get the
+    /// name from the launch script, for as long as the tool leaves it alone.
+    var sessionNameFlag: String?
+
     /// Flags appended verbatim, after the group flags and before any prompt.
     /// This is how a tool gets an option the app doesn't model — Gemini's
     /// `-m <model>`, for instance, whose flag is verified but whose accepted
@@ -144,6 +150,9 @@ extension AITool {
             allowsUnset: true
         ),
         supportsFirstCommand: true,
+        // `claude --help`: "Set a display name for this session (shown in the
+        // prompt box, /resume picker, and terminal title)".
+        sessionNameFlag: "--name",
         isBuiltIn: true
     )
 
