@@ -42,8 +42,8 @@ struct BuiltInTheme {
 
 enum TerminalThemes {
 
-    /// Themes the app ships with. Each sits next to a favorite: three
-    /// phosphor-on-black siblings of Homebrew, and two tinted siblings of
+    /// Themes the app ships with. Each sits next to a favorite: two
+    /// phosphor-on-black siblings of Homebrew, and four tinted siblings of
     /// Clear Dark.
     static let builtInThemes: [BuiltInTheme] = [
         // Homebrew's black glass, with the other classic monitor phosphors.
@@ -63,6 +63,10 @@ enum TerminalThemes {
         BuiltInTheme(name: "Forest", background: (0x0F1F17, 0.95),
                      text: 0xD8EDDF, boldText: 0xEEF8F1,
                      cursor: 0x7FC79A, selection: 0x2B4A38),
+        // Old-photograph sepia: dark brown glass, warm parchment text.
+        BuiltInTheme(name: "Sepia", background: (0x1F1812, 0.95),
+                     text: 0xE8D5B5, boldText: 0xF3E4C8,
+                     cursor: 0xC9A26B, selection: 0x4A3826),
     ]
 
     static func builtInTheme(named name: String) -> BuiltInTheme? {
