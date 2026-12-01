@@ -70,7 +70,7 @@ SITE_DIR="${SITE_DIR:-$HOME/Ai/Personal/llc/website}"
 APPCAST="$SITE_DIR/public/ai-launcher/appcast.xml"
 SIGN_UPDATE=".build/artifacts/sparkle/Sparkle/bin/sign_update"
 if [ -f "$APPCAST" ] && [ -x "$SIGN_UPDATE" ]; then
-  echo "==> Adding $VERSION to the update feed…"
+  echo "==> Adding ${VERSION} to the update feed…"
   # Signs with the Obed Works EdDSA key in the login Keychain; prints
   # sparkle:edSignature="…" length="…".
   SIGNATURE="$("$SIGN_UPDATE" "$DMG")"
@@ -99,7 +99,7 @@ PY
   git -C "$SITE_DIR" add "$APPCAST"
   git -C "$SITE_DIR" commit -m "AI Launcher $VERSION in the update feed" || true
   if [ "${DEPLOY:-1}" = "1" ]; then
-    echo "==> Deploying obedworks.com so installed copies see $VERSION…"
+    echo "==> Deploying obedworks.com so installed copies see ${VERSION}…"
     "$SITE_DIR/deploy.sh"
     git -C "$SITE_DIR" push
   else
