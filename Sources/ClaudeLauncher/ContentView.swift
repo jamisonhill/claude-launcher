@@ -19,6 +19,18 @@ struct ContentView: View {
         .sheet(isPresented: $store.isShowingSetup) {
             SetupSheet().environmentObject(store)
         }
+        .sheet(isPresented: $store.isShowingNewProject) {
+            NewProjectSheet().environmentObject(store)
+        }
+        // Asked once the new project's session is open.
+        .alert("Keep “\(store.pendingNewProject?.name ?? "")” in the sidebar?",
+               isPresented: Binding(get: { store.pendingNewProject != nil },
+                                    set: { if !$0 { store.resolvePendingNewProject(keep: false) } }),
+               actions: {
+                   Button("Keep") { store.resolvePendingNewProject(keep: true) }
+                   Button("Don't Keep", role: .cancel) { store.resolvePendingNewProject(keep: false) }
+               },
+               message: { Text("The folder stays on disk either way.") })
         .alert("Couldn't launch",
                isPresented: Binding(get: { store.errorMessage != nil },
                                     set: { if !$0 { store.errorMessage = nil } }),
@@ -63,6 +75,8 @@ private struct ProjectSidebar: View {
             }
             ToolbarItem {
                 Menu {
+                    Button("New Project…") { store.isShowingNewProject = true }
+                    Divider()
                     Button("Choose Projects…") { store.beginCuration() }
                         .disabled(store.roots.isEmpty)
                     Button("Add Main Folder…") { store.chooseMainFolder() }
@@ -335,6 +349,8 @@ private struct WelcomeSidebar: View {
                 if store.roots.isEmpty { store.chooseMainFolder() } else { store.beginCuration() }
             }
             .controlSize(.small)
+            Button("New Project…") { store.isShowingNewProject = true }
+                .controlSize(.small)
         }
         .padding(.horizontal, 20)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

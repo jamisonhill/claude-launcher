@@ -541,6 +541,168 @@ final class LauncherStore: ObservableObject {
         }
     }
 
+    // MARK: - New projects
+
+    /// Drives the "New Project" sheet.
+    @Published var isShowingNewProject = false
+
+    /// A project that was just created and launched but not yet added to the
+    /// library. While set, the window asks whether to keep it in the sidebar.
+    @Published var pendingNewProject: Project?
+
+    /// The options the pending project was launched with, so keeping it can
+    /// remember them exactly as a normal launch would.
+    private var pendingNewProjectOptions: LaunchOptions?
+
+    /// Where the New Project sheet suggests putting the folder: next to the
+    /// selected project, else in the first main folder, else the home folder.
+    var defaultNewProjectLocation: String {
+        if let project = selectedProject {
+            return (project.path as NSString).deletingLastPathComponent
+        }
+        if let root = roots.first {
+            return (root as NSString).expandingTildeInPath
+        }
+        return NSHomeDirectory()
+    }
+
+    /// Lets the user pick a parent folder for a new project. Returns nil if
+    /// they cancel. "New Folder" is allowed so they can make one on the spot.
+    func chooseNewProjectLocation(startingAt path: String) -> String? {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Choose"
+        panel.message = "Choose where the new project folder should go."
+        panel.directoryURL = URL(fileURLWithPath: path)
+        guard panel.runModal() == .OK, let url = panel.url else { return nil }
+        return url.path
+    }
+
+    /// The launch options a new project starts with for a given tool.
+    ///
+    /// If it's the tool already showing in the launch panel, the panel's
+    /// current choices carry over — that's what the user is looking at. For
+    /// any other tool, the tool's own defaults are used. No first command
+    /// either way: /resume-work in an empty folder has nothing to resume.
+    func newProjectOptions(toolID: String) -> LaunchOptions? {
+        guard let resolved = availableTools.first(where: { $0.id == toolID }) else { return nil }
+        let tool = resolved.tool
+
+        if selectedProject != nil && tool.id == selectedTool.id {
+            var options = launchOptions
+            options.firstCommand = nil
+            return options
+        }
+
+        func defaultID(_ group: OptionGroup?) -> String? {
+            guard let group, !group.allowsUnset else { return nil }
+            return group.defaultOptionID
+        }
+        return LaunchOptions(tool: tool,
+                             modelID: defaultID(tool.modelGroup),
+                             permissionID: defaultID(tool.permissionGroup),
+                             effortID: defaultID(tool.effortGroup),
+                             terminalTheme: terminalTheme,
+                             firstCommand: nil)
+    }
+
+    /// Creates the project folder and launches the chosen tool in it.
+    ///
+    /// Returns an error message to show in the sheet, or nil on success. On
+    /// success the sheet closes and the keep-in-sidebar question appears.
+    func createAndLaunchProject(name rawName: String,
+                                in parentPath: String,
+                                toolID: String) -> String? {
+        let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        // Reject names that can't be a single folder: empty, path separators,
+        // or "." / ".." which would point somewhere else entirely.
+        guard !name.isEmpty else { return "Enter a project name." }
+        guard !name.contains("/"), !name.contains(":"), name != ".", name != ".." else {
+            return "A project name can't contain “/” or “:”."
+        }
+
+        let folderPath = (parentPath as NSString).appendingPathComponent(name)
+        // Never reuse an existing folder — "new" should mean new, and this
+        // avoids launching an AI tool into something the user didn't expect.
+        guard !FileManager.default.fileExists(atPath: folderPath) else {
+            return "Something named “\(name)” already exists there."
+        }
+
+        guard let options = newProjectOptions(toolID: toolID) else {
+            return "That tool isn't available."
+        }
+
+        // Could fail on a read-only volume or a folder without write permission.
+        do {
+            try FileManager.default.createDirectory(atPath: folderPath,
+                                                    withIntermediateDirectories: false)
+        } catch {
+            return "Couldn't create the folder: \(error.localizedDescription)"
+        }
+
+        let project = ProjectScanner.project(at: folderPath)
+        do {
+            try Launcher.launch(project: project, options: options)
+        } catch {
+            // The folder stays — it's empty and harmless, and deleting
+            // something on the user's disk after a failure would be worse.
+            return error.localizedDescription
+        }
+
+        pendingNewProjectOptions = options
+        pendingNewProject = project
+        isShowingNewProject = false
+        let model = options.tool.modelGroup?.option(id: options.modelID)?.displayName
+        lastLaunchNote = model.map { "Launched \(project.name) with \(options.tool.name) · \($0)" }
+            ?? "Launched \(project.name) with \(options.tool.name)"
+        return nil
+    }
+
+    /// Answers the keep-in-sidebar question for the just-created project.
+    /// Not keeping it only skips the library — the folder stays on disk.
+    func resolvePendingNewProject(keep: Bool) {
+        defer {
+            pendingNewProject = nil
+            pendingNewProjectOptions = nil
+        }
+        guard keep, let project = pendingNewProject,
+              !projects.contains(where: { $0.path == project.path }) else { return }
+
+        projects.append(project)
+        library.projects = projects
+        library.save()
+
+        // Remember the launch the same way launch() does, so it shows in
+        // Recent and reopens with the same settings.
+        if let options = pendingNewProjectOptions {
+            let key = Prefs.optionKey(project: project.path, tool: options.tool.id)
+            prefs.tool[project.path] = options.tool.id
+            prefs.lastModel[key] = options.modelID
+            prefs.permissionMode[key] = options.permissionID
+            prefs.effort[key] = options.effortID
+            prefs.terminalTheme[project.path] = options.terminalTheme
+        }
+        prefs.lastUsed[project.path] = Date()
+        prefs.save()
+
+        // With no main folder yet the sidebar would stay on the welcome
+        // screen and hide the project just kept, so adopt its parent.
+        if roots.isEmpty {
+            roots = [abbreviatingHome((project.path as NSString).deletingLastPathComponent)]
+            config.roots = roots
+            config.save()
+        }
+
+        // select() clears the launch note; keep "Launched …" visible.
+        let note = lastLaunchNote
+        select(project)
+        lastLaunchNote = note
+    }
+
     // MARK: - Finder
 
     func revealProject(_ project: Project) {

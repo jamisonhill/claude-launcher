@@ -14,6 +14,9 @@ struct ClaudeLauncherApp: App {
         .windowResizability(.contentMinSize)
         .commands {
             CommandGroup(replacing: .newItem) {
+                Button("New Project…") { store.isShowingNewProject = true }
+                    .keyboardShortcut("n", modifiers: .command)
+                Divider()
                 Button("Add Main Folder…") { store.chooseMainFolder() }
                     .keyboardShortcut("o", modifiers: .command)
                 Button("Choose Projects…") { store.beginCuration() }
