@@ -19,6 +19,20 @@ struct ContentView: View {
         .sheet(isPresented: $store.isShowingSetup) {
             SetupSheet().environmentObject(store)
         }
+        .alert("Rename Project", isPresented: Binding(
+            get: { store.renamingProject != nil },
+            set: { if !$0 { store.renamingProject = nil } })) {
+            TextField("Name", text: $store.renameProjectText)
+            Button("Cancel", role: .cancel) { store.renamingProject = nil }
+            Button("Rename") {
+                if let project = store.renamingProject {
+                    store.setAlias(store.renameProjectText, for: project)
+                }
+                store.renamingProject = nil
+            }
+        } message: {
+            Text("Only changes the name shown in the app. The folder “\(store.renamingProject?.name ?? "")” keeps its name. Leave blank to use the folder name.")
+        }
         .sheet(isPresented: $store.isShowingNewProject) {
             NewProjectSheet().environmentObject(store)
         }
@@ -154,10 +168,13 @@ private struct ProjectSidebar: View {
                 ForEach(store.favoriteProjects) { project in
                     ProjectRow(project: project, showsPath: false).tag(project.path)
                 }
-                .onMove { store.moveFavorites(fromOffsets: $0, toOffset: $1) }
+                // Dragging only makes sense in the user's own order.
+                .onMove(perform: store.sortOrder(for: LauncherStore.favoritesSection) == .manual
+                        ? { store.moveFavorites(fromOffsets: $0, toOffset: $1) } : nil)
             } header: {
                 SidebarSectionHeader(title: "FAVORITES", icon: "star.fill",
                                      count: store.favoriteProjects.count)
+                    .contextMenu { SortMenu(key: LauncherStore.favoritesSection) }
             }
         }
 
@@ -180,7 +197,8 @@ private struct ProjectSidebar: View {
                 ForEach(store.projects(in: section)) { project in
                     ProjectRow(project: project, showsPath: false).tag(project.path)
                 }
-                .onMove { store.moveProjects(in: section, fromOffsets: $0, toOffset: $1) }
+                .onMove(perform: store.sortOrder(for: section.id.uuidString) == .manual
+                        ? { store.moveProjects(in: section, fromOffsets: $0, toOffset: $1) } : nil)
             } header: {
                 SidebarSectionHeader(title: section.name.uppercased(), icon: nil,
                                      count: section.projectPaths.count)
@@ -189,6 +207,8 @@ private struct ProjectSidebar: View {
                             renameText = section.name
                             renamingSection = section
                         }
+                        SortMenu(key: section.id.uuidString)
+                        Divider()
                         Button("Delete Section", role: .destructive) {
                             store.deleteSection(section)
                         }
@@ -215,6 +235,7 @@ private struct ProjectSidebar: View {
             } header: {
                 SidebarSectionHeader(title: "UNSORTED", icon: "tray",
                                      count: unsorted.count)
+                    .contextMenu { SortMenu(key: LauncherStore.unsortedSection) }
             }
             .dropDestination(for: String.self) { paths, _ in
                 for path in paths { store.move(projectPath: path, toSection: nil) }
@@ -239,6 +260,27 @@ private struct ProjectSidebar: View {
 }
 
 // MARK: - Sidebar pieces
+
+/// "Sort By" submenu for a section header's context menu. An inline picker
+/// inside a menu shows a checkmark next to the current choice.
+private struct SortMenu: View {
+    @EnvironmentObject private var store: LauncherStore
+    let key: String
+
+    var body: some View {
+        Menu("Sort By") {
+            Picker("Sort By", selection: Binding(
+                get: { store.sortOrder(for: key) },
+                set: { store.setSortOrder($0, for: key) })) {
+                ForEach(store.sortOptions(for: key)) { order in
+                    Text(order.label).tag(order)
+                }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        }
+    }
+}
 
 private struct SidebarSectionHeader: View {
     let title: String
@@ -274,7 +316,7 @@ private struct ProjectRow: View {
                 .frame(width: 16)
 
             VStack(alignment: .leading, spacing: 1) {
-                Text(project.name)
+                Text(store.displayName(for: project))
                     .font(.system(size: 13))
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -322,6 +364,8 @@ private struct ProjectRow: View {
                     store.move(projectPath: project.path, toSection: nil)
                 }
             }
+
+            Button("Rename…") { store.beginRenaming(project) }
 
             Divider()
             Button("Reveal in Finder") { store.revealProject(project) }
@@ -397,7 +441,7 @@ private struct LaunchPanel: View {
         if let project = store.selectedProject {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 9) {
-                    Text(project.name)
+                    Text(store.displayName(for: project))
                         .font(.system(size: 22, weight: .semibold))
                     Button { store.toggleFavorite(project) } label: {
                         Image(systemName: store.isFavorite(project) ? "star.fill" : "star")

@@ -164,9 +164,17 @@ struct Prefs: Codable {
     /// rather than inheriting a stale entry.
     var sectionExpanded: [String: Bool] = [:]
 
+    /// Display names the user gave projects, keyed by path. The folder on
+    /// disk is never renamed — this only changes what the app shows.
+    var aliases: [String: String] = [:]
+
+    /// Sort order per sidebar section, keyed like `sectionExpanded`. Absent
+    /// means the section's default (manual, or name for Unsorted).
+    var sectionSort: [String: SectionSort] = [:]
+
     private enum CodingKeys: String, CodingKey {
         case tool, lastModel, permissionMode, effort, terminalTheme, firstCommand
-        case lastUsed, favorites, sectionExpanded
+        case lastUsed, favorites, sectionExpanded, aliases, sectionSort
     }
 
     init() {}
@@ -182,6 +190,10 @@ struct Prefs: Codable {
         lastUsed = try c.decodeIfPresent([String: Date].self, forKey: .lastUsed) ?? [:]
         favorites = try c.decodeIfPresent([String].self, forKey: .favorites) ?? []
         sectionExpanded = try c.decodeIfPresent([String: Bool].self, forKey: .sectionExpanded) ?? [:]
+        aliases = try c.decodeIfPresent([String: String].self, forKey: .aliases) ?? [:]
+        // try? so an unknown sort value from a future version resets just the
+        // sort orders instead of failing the whole file.
+        sectionSort = (try? c.decodeIfPresent([String: SectionSort].self, forKey: .sectionSort)) ?? [:]
     }
 
     static func load() -> Prefs {

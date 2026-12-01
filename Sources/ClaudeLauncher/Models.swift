@@ -86,6 +86,29 @@ struct ProjectCandidate: Identifiable, Hashable {
 
 // MARK: - Sidebar organisation
 
+/// How the projects inside one sidebar section are ordered.
+enum SectionSort: String, CaseIterable, Identifiable, Codable {
+    /// The user's drag-and-drop order. Only offered where dragging exists.
+    case manual
+    /// A to Z by the name shown in the sidebar (alias if set).
+    case name
+    /// Newest folder first, by its creation date on disk.
+    case created
+    /// Most recently launched first; never-launched projects go last.
+    case lastUsed
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .manual:   return "Manual"
+        case .name:     return "Name"
+        case .created:  return "Date Created"
+        case .lastUsed: return "Date Last Used"
+        }
+    }
+}
+
 /// A user-created, user-named sidebar section.
 ///
 /// Sections are manual on purpose. Deriving them from the folder tree produced

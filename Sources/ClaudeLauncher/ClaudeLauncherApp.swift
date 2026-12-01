@@ -32,6 +32,12 @@ struct ClaudeLauncherApp: App {
                 .keyboardShortcut("d", modifiers: .command)
                 .disabled(store.selectedProject == nil)
 
+                Button("Rename…") {
+                    if let project = store.selectedProject { store.beginRenaming(project) }
+                }
+                .keyboardShortcut("r", modifiers: .command)
+                .disabled(store.selectedProject == nil)
+
                 Button("Reveal in Finder") {
                     if let project = store.selectedProject { store.revealProject(project) }
                 }

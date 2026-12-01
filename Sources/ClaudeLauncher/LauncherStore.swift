@@ -47,6 +47,14 @@ final class LauncherStore: ObservableObject {
     @Published private(set) var availableThemes: [String] = []
     @Published private(set) var sectionExpanded: [String: Bool] = [:]
     @Published private(set) var roots: [String] = []
+    /// User-given display names, keyed by project path.
+    @Published private(set) var aliases: [String: String] = [:]
+    /// Per-section sort choices, keyed like `sectionExpanded`.
+    @Published private(set) var sectionSort: [String: SectionSort] = [:]
+
+    /// Folder creation dates, read once per project rather than on every
+    /// sidebar redraw.
+    private var creationDates: [String: Date] = [:]
 
     private var config: Config
     private var library: Library
@@ -75,6 +83,8 @@ final class LauncherStore: ObservableObject {
         self.favorites = prefs.favorites
         self.sectionExpanded = prefs.sectionExpanded
         self.roots = config.roots
+        self.aliases = prefs.aliases
+        self.sectionSort = prefs.sectionSort
 
         restoreDefaultSelection()
     }
@@ -96,8 +106,11 @@ final class LauncherStore: ObservableObject {
     var filteredProjects: [Project] {
         let query = searchText.trimmingCharacters(in: .whitespaces)
         guard !query.isEmpty else { return projects }
+        // Matches the alias, the real folder name, and the path, so a renamed
+        // project is still findable by what it's called on disk.
         return projects.filter {
-            $0.name.localizedCaseInsensitiveContains(query)
+            displayName(for: $0).localizedCaseInsensitiveContains(query)
+                || $0.name.localizedCaseInsensitiveContains(query)
                 || $0.displayPath.localizedCaseInsensitiveContains(query)
         }
     }
@@ -112,19 +125,107 @@ final class LauncherStore: ObservableObject {
 
     var favoriteProjects: [Project] {
         guard !isSearching else { return [] }
-        return favorites.compactMap { path in projects.first { $0.path == path } }
+        let manual = favorites.compactMap { path in projects.first { $0.path == path } }
+        return sorted(manual, by: sortOrder(for: Self.favoritesSection))
     }
 
-    /// Projects filed into a given section, in the user's order.
+    /// Projects filed into a given section, in its chosen order.
     func projects(in section: LibrarySection) -> [Project] {
-        section.projectPaths.compactMap { path in projects.first { $0.path == path } }
+        let manual = section.projectPaths.compactMap { path in projects.first { $0.path == path } }
+        return sorted(manual, by: sortOrder(for: section.id.uuidString))
     }
 
     /// Projects not filed anywhere. Surfaced under "Unsorted" so a newly added
     /// project can never be invisible.
     var unsortedProjects: [Project] {
         let filed = Set(sections.flatMap(\.projectPaths))
-        return projects.filter { !filed.contains($0.path) }
+        let unfiled = projects.filter { !filed.contains($0.path) }
+        return sorted(unfiled, by: sortOrder(for: Self.unsortedSection))
+    }
+
+    // MARK: - Names and sorting
+
+    /// The name shown everywhere in the app: the alias if one is set,
+    /// otherwise the folder name.
+    func displayName(for project: Project) -> String {
+        aliases[project.path] ?? project.name
+    }
+
+    /// The project whose Rename alert is showing, and the text being typed.
+    @Published var renamingProject: Project?
+    @Published var renameProjectText = ""
+
+    /// Opens the Rename alert prefilled with the current display name.
+    func beginRenaming(_ project: Project) {
+        renameProjectText = displayName(for: project)
+        renamingProject = project
+    }
+
+    /// Sets or clears a project's alias. An empty name, or the folder's own
+    /// name, clears it — there's nothing to alias.
+    func setAlias(_ rawName: String, for project: Project) {
+        let trimmed = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty || trimmed == project.name {
+            aliases.removeValue(forKey: project.path)
+        } else {
+            aliases[project.path] = trimmed
+        }
+        prefs.aliases = aliases
+        prefs.save()
+    }
+
+    /// Unsorted has no drag order of its own, so it can't be "manual".
+    func sortOptions(for key: String) -> [SectionSort] {
+        key == Self.unsortedSection ? [.name, .created, .lastUsed] : SectionSort.allCases
+    }
+
+    func sortOrder(for key: String) -> SectionSort {
+        let stored = sectionSort[key]
+        if let stored, sortOptions(for: key).contains(stored) { return stored }
+        return sortOptions(for: key)[0]
+    }
+
+    func setSortOrder(_ order: SectionSort, for key: String) {
+        sectionSort[key] = order
+        prefs.sectionSort = sectionSort
+        prefs.save()
+    }
+
+    /// Orders a section's projects. `manual` keeps the order given.
+    private func sorted(_ list: [Project], by order: SectionSort) -> [Project] {
+        switch order {
+        case .manual:
+            return list
+        case .name:
+            return list.sorted {
+                displayName(for: $0).localizedStandardCompare(displayName(for: $1)) == .orderedAscending
+            }
+        case .created:
+            // Newest first. An unreadable date sorts as oldest.
+            return list.sorted { creationDate(of: $0) > creationDate(of: $1) }
+        case .lastUsed:
+            // Most recent first; never-launched projects fall to the bottom,
+            // in name order so they don't shuffle.
+            return list.sorted { a, b in
+                switch (prefs.lastUsed[a.path], prefs.lastUsed[b.path]) {
+                case let (x?, y?): return x > y
+                case (_?, nil):    return true
+                case (nil, _?):    return false
+                case (nil, nil):
+                    return displayName(for: a).localizedStandardCompare(displayName(for: b)) == .orderedAscending
+                }
+            }
+        }
+    }
+
+    /// When the project's folder was created, cached after the first read.
+    /// A missing or unreadable folder counts as the distant past.
+    private func creationDate(of project: Project) -> Date {
+        if let cached = creationDates[project.path] { return cached }
+        let date = (try? FileManager.default.attributesOfItem(atPath: project.path))?[.creationDate] as? Date
+            ?? .distantPast
+        creationDates[project.path] = date
+        return date
     }
 
     var launchOptions: LaunchOptions {
@@ -517,7 +618,8 @@ final class LauncherStore: ObservableObject {
         guard let project = selectedProject else { return }
 
         do {
-            try Launcher.launch(project: project, options: launchOptions)
+            // The Terminal window is titled with the alias, if any.
+            try Launcher.launch(project: titled(project), options: launchOptions)
 
             // Only record the launch once it actually succeeded, so a failed
             // attempt doesn't pollute the Recent list.
@@ -534,11 +636,18 @@ final class LauncherStore: ObservableObject {
             // Name the model when the tool has one, else just the tool — the
             // old note assumed every launch had a model to report.
             let model = selectedTool.modelGroup?.option(id: modelID)?.displayName
-            lastLaunchNote = model.map { "Launched \(project.name) with \(selectedTool.name) · \($0)" }
-                ?? "Launched \(project.name) with \(selectedTool.name)"
+            let shown = displayName(for: project)
+            lastLaunchNote = model.map { "Launched \(shown) with \(selectedTool.name) · \($0)" }
+                ?? "Launched \(shown) with \(selectedTool.name)"
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    /// A copy of the project carrying its display name, for launching.
+    private func titled(_ project: Project) -> Project {
+        Project(path: project.path, name: displayName(for: project),
+                displayPath: project.displayPath, isGitRepo: project.isGitRepo)
     }
 
     // MARK: - New projects
