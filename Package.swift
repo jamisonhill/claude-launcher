@@ -12,9 +12,14 @@ let package = Package(
         // gives the sidebar its collapsible disclosure triangles.
         .macOS(.v14)
     ],
+    dependencies: [
+        // In-app Send Feedback form; reports land in this repo's REPORTS.md.
+        .package(url: "https://github.com/jamisonhill/ObedFeedback", branch: "main")
+    ],
     targets: [
         .executableTarget(
             name: "ClaudeLauncher",
+            dependencies: [.product(name: "ObedFeedback", package: "ObedFeedback")],
             path: "Sources/ClaudeLauncher"
         )
     ]

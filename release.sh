@@ -41,6 +41,13 @@ rm -rf "$APP" "$DMG"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BINARY" "$APP/Contents/MacOS/$PRODUCT_NAME"
 
+# Swift packages with resources (ObedFeedback's feedback form) build a
+# *.bundle next to the binary. The app crashes on launch without it, so copy
+# every one into Contents/Resources, where Bundle.module looks for it.
+for BUNDLE in "$(dirname "$BINARY")"/*.bundle; do
+  [ -e "$BUNDLE" ] && cp -R "$BUNDLE" "$APP/Contents/Resources/"
+done
+
 # Regenerate the icon from source so it can never drift from Icon/make-icon.swift.
 if [ -f Icon/make-icon.swift ]; then
   swift Icon/make-icon.swift >/dev/null

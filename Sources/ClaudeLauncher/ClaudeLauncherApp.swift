@@ -1,3 +1,4 @@
+import ObedFeedback
 import SwiftUI
 
 /// App entry point. A single window plus a settings pane.
@@ -5,14 +6,27 @@ import SwiftUI
 struct ClaudeLauncherApp: App {
     @StateObject private var store = LauncherStore()
 
+    /// Help → Send Feedback… Reports go to feedback.obedworks.com and become
+    /// tasks in this repo's REPORTS.md. Unsent reports wait here and go out on
+    /// the next launch. The key is in source on purpose: it ships in the
+    /// binary anyway and can only file reports into this one repo.
+    @State private var feedback = FeedbackOutbox(
+        client: FeedbackClient(configuration: .init(
+            appKey: "ofk_36d0932eaa0707e0d807d54d6ce865c6b88c88317ec66074"))
+    )
+
     var body: some Scene {
         Window("OWL — AI Launcher", id: "main") {
             ContentView()
                 .environmentObject(store)
+                .environment(feedback)
+                .task { await feedback.flush() }
                 .frame(minWidth: 840, minHeight: 620)
         }
         .windowResizability(.contentMinSize)
         .commands {
+            FeedbackCommands()   // Help → Send Feedback…
+
             CommandGroup(replacing: .newItem) {
                 Button("New Project…") { store.isShowingNewProject = true }
                     .keyboardShortcut("n", modifiers: .command)
@@ -53,5 +67,7 @@ struct ClaudeLauncherApp: App {
         Settings {
             SettingsView().environmentObject(store)
         }
+
+        FeedbackWindow(outbox: feedback)
     }
 }

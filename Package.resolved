@@ -1,0 +1,14 @@
+{
+  "pins" : [
+    {
+      "identity" : "obedfeedback",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/jamisonhill/ObedFeedback",
+      "state" : {
+        "branch" : "main",
+        "revision" : "ebbd3a73c4fbe50ed80e02a92b01216cd89b72a1"
+      }
+    }
+  ],
+  "version" : 2
+}
