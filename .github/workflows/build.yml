@@ -12,7 +12,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-latest   # macos-14 was retired; "latest" follows GitHub forward
     steps:
       - uses: actions/checkout@v4
 
