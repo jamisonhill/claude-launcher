@@ -63,6 +63,52 @@ git -C "$TAP_DIR" add -A Casks
 git -C "$TAP_DIR" commit -m "owl-ai-launcher $VERSION" || echo "(cask unchanged)"
 git -C "$TAP_DIR" push
 
+# Check for Updates…: add this release to the Sparkle appcast on obedworks.com.
+# Done after the GitHub release exists, because the appcast entry points at
+# that download; publishing the entry first would offer a missing file.
+SITE_DIR="${SITE_DIR:-$HOME/Ai/Personal/llc/website}"
+APPCAST="$SITE_DIR/public/ai-launcher/appcast.xml"
+SIGN_UPDATE=".build/artifacts/sparkle/Sparkle/bin/sign_update"
+if [ -f "$APPCAST" ] && [ -x "$SIGN_UPDATE" ]; then
+  echo "==> Adding $VERSION to the update feed…"
+  # Signs with the Obed Works EdDSA key in the login Keychain; prints
+  # sparkle:edSignature="…" length="…".
+  SIGNATURE="$("$SIGN_UPDATE" "$DMG")"
+  python3 - "$APPCAST" "$VERSION" "$SIGNATURE" "${NOTES:-}" <<'PY'
+import sys, email.utils
+path, version, signature, notes = sys.argv[1:5]
+notes = notes or "Bug fixes and improvements."
+url = f"https://github.com/jamisonhill/claude-launcher/releases/download/v{version}/OWL-AI-Launcher-{version}.dmg"
+item = f"""    <item>
+      <title>Version {version}</title>
+      <pubDate>{email.utils.formatdate(localtime=True)}</pubDate>
+      <sparkle:version>{version}</sparkle:version>
+      <sparkle:shortVersionString>{version}</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:fullReleaseNotesLink>https://github.com/jamisonhill/claude-launcher/releases/tag/v{version}</sparkle:fullReleaseNotesLink>
+      <description><![CDATA[<p>{notes}</p>]]></description>
+      <enclosure url="{url}" type="application/octet-stream" {signature} />
+    </item>
+"""
+text = open(path).read()
+if f"<sparkle:shortVersionString>{version}<" in text:
+    sys.exit(f"appcast already lists {version}; leaving it alone")
+marker = "    <!-- releases, newest first -->\n"
+open(path, "w").write(text.replace(marker, marker + item, 1))
+PY
+  git -C "$SITE_DIR" add "$APPCAST"
+  git -C "$SITE_DIR" commit -m "AI Launcher $VERSION in the update feed" || true
+  if [ "${DEPLOY:-1}" = "1" ]; then
+    echo "==> Deploying obedworks.com so installed copies see $VERSION…"
+    "$SITE_DIR/deploy.sh"
+    git -C "$SITE_DIR" push
+  else
+    echo "    DEPLOY=0: run $SITE_DIR/deploy.sh to make the update visible."
+  fi
+else
+  echo "    (no appcast at $APPCAST or no sign_update; update feed not changed)"
+fi
+
 echo
 echo "==> Published. Install with:"
 echo "      brew install --cask $TAP_REPO/owl-ai-launcher"

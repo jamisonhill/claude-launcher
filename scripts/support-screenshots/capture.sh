@@ -39,6 +39,8 @@ APP="$WORK/OWL Screenshots.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/ClaudeLauncher" "$APP/Contents/MacOS/ClaudeLauncher"
 for B in "$BIN_DIR"/*.bundle; do [ -e "$B" ] && cp -R "$B" "$APP/Contents/Resources/"; done
+mkdir -p "$APP/Contents/Frameworks"
+for F in "$BIN_DIR"/*.framework; do [ -e "$F" ] && ditto "$F" "$APP/Contents/Frameworks/$(basename "$F")"; done
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

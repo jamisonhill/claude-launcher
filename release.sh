@@ -22,7 +22,10 @@ PRODUCT_NAME="ClaudeLauncher"
 APP_NAME="OWL — AI Launcher"
 DISPLAY_NAME="OWL — AI Launcher"
 BUNDLE_ID="com.jamisonhill.claudelauncher"
-VERSION="${VERSION:-1.0.2}"
+# Defaults to the latest release tag, so a local build reports the version
+# that's actually installed and Sparkle doesn't offer it an "update" to itself.
+VERSION="${VERSION:-$(git -C "$(dirname "$0")" describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')}"
+VERSION="${VERSION:?no version: pass VERSION=x.y.z}"
 TEAM_ID="HFAWAP3F3Z"
 SIGN_ID="Developer ID Application: Jamison Hill ($TEAM_ID)"
 KEYCHAIN_PROFILE="claude-launcher"
@@ -46,6 +49,14 @@ cp "$BINARY" "$APP/Contents/MacOS/$PRODUCT_NAME"
 # every one into Contents/Resources, where Bundle.module looks for it.
 for BUNDLE in "$(dirname "$BINARY")"/*.bundle; do
   [ -e "$BUNDLE" ] && cp -R "$BUNDLE" "$APP/Contents/Resources/"
+done
+
+# Embedded frameworks (Sparkle, for Check for Updates…) go in
+# Contents/Frameworks, where the binary's rpath points. ditto keeps the
+# framework's internal symlinks, which a plain cp -R can flatten.
+mkdir -p "$APP/Contents/Frameworks"
+for FRAMEWORK in "$(dirname "$BINARY")"/*.framework; do
+  [ -e "$FRAMEWORK" ] && ditto "$FRAMEWORK" "$APP/Contents/Frameworks/$(basename "$FRAMEWORK")"
 done
 
 # Regenerate the icon from source so it can never drift from Icon/make-icon.swift.
@@ -72,6 +83,12 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>LSMinimumSystemVersion</key>    <string>14.0</string>
     <key>NSHighResolutionCapable</key>   <true/>
     <key>NSPrincipalClass</key>          <string>NSApplication</string>
+    <!-- Sparkle: the appcast publish.sh updates, and the public half of the
+         Obed Works EdDSA key (private half in the login Keychain). Never
+         change the key: installed copies would refuse every update. -->
+    <key>SUFeedURL</key>                 <string>https://obedworks.com/ai-launcher/appcast.xml</string>
+    <key>SUPublicEDKey</key>             <string>agzJqhGLJUbBkIY4gjF2oVLL9QhuJa8Ody+WYTqVCV8=</string>
+    <key>SUEnableAutomaticChecks</key>   <true/>
 </dict>
 </plist>
 PLIST
@@ -80,9 +97,24 @@ printf 'APPL????' > "$APP/Contents/PkgInfo"
 # Hardened Runtime (--options runtime) and a secure timestamp are both
 # prerequisites for notarization; Apple rejects submissions without them.
 echo "==> Signing with Developer ID…"
-codesign --force --deep --timestamp --options runtime \
-         --sign "$SIGN_ID" "$APP"
-codesign --verify --strict --verbose=2 "$APP"
+# Inside-out: Sparkle's nested helpers, then the frameworks, then the app.
+# --deep would re-sign the helpers without their entitlements; Apple's
+# notarization needs our Developer ID on every one of them.
+sign() {
+  codesign --force --timestamp --options runtime \
+           --preserve-metadata=entitlements --sign "$SIGN_ID" "$1"
+}
+SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
+if [ -d "$SPARKLE" ]; then
+  for XPC in "$SPARKLE/Versions/B/XPCServices/"*.xpc; do sign "$XPC"; done
+  sign "$SPARKLE/Versions/B/Autoupdate"
+  sign "$SPARKLE/Versions/B/Updater.app"
+fi
+for FRAMEWORK in "$APP/Contents/Frameworks/"*.framework; do
+  [ -e "$FRAMEWORK" ] && sign "$FRAMEWORK"
+done
+sign "$APP"
+codesign --verify --deep --strict --verbose=2 "$APP"
 
 echo "==> Building disk image…"
 hdiutil create -quiet -volname "$DISPLAY_NAME" -srcfolder "$APP" \

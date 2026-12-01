@@ -5,6 +5,8 @@ import SwiftUI
 @main
 struct ClaudeLauncherApp: App {
     @StateObject private var store = LauncherStore()
+    /// Sparkle. Started once, here, for the life of the app.
+    @StateObject private var updater = UpdaterModel()
 
     /// Help → Send Feedback… Reports go to feedback.obedworks.com and become
     /// tasks in this repo's REPORTS.md. Unsent reports wait here and go out on
@@ -26,6 +28,16 @@ struct ClaudeLauncherApp: App {
         .windowResizability(.contentMinSize)
         .commands {
             FeedbackCommands()   // Help → Send Feedback…
+
+            // App menu, under About, where Mac apps keep it.
+            CommandGroup(after: .appInfo) {
+                CheckForUpdatesButton(updater: updater)
+            }
+
+            // Help menu, beside Send Feedback. Never shown unprompted.
+            CommandGroup(after: .help) {
+                Button("Leave a Tip…") { TipJar.open() }
+            }
 
             CommandGroup(replacing: .newItem) {
                 Button("New Project…") { store.isShowingNewProject = true }
@@ -65,7 +77,9 @@ struct ClaudeLauncherApp: App {
         }
 
         Settings {
-            SettingsView().environmentObject(store)
+            SettingsView()
+                .environmentObject(store)
+                .environmentObject(updater)
         }
 
         FeedbackWindow(outbox: feedback)

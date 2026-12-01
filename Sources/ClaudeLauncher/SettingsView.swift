@@ -4,6 +4,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @EnvironmentObject private var store: LauncherStore
+    @EnvironmentObject private var updater: UpdaterModel
     @State private var selectedRoot: String?
 
     var body: some View {
@@ -94,6 +95,35 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
                 Spacer()
                 Button("Show Config Files…") { store.revealConfigFile() }
+                    .controlSize(.small)
+            }
+
+            // Only builds with an update feed can update themselves.
+            if updater.isAvailable {
+                Divider()
+                HStack {
+                    Toggle("Check for updates automatically", isOn: Binding(
+                        get: { updater.automaticallyChecks },
+                        set: { updater.automaticallyChecks = $0 }))
+                        .toggleStyle(.checkbox)
+                        .font(.system(size: 12))
+                    Spacer()
+                    Button("Check Now") { updater.checkForUpdates() }
+                        .controlSize(.small)
+                        .disabled(!updater.canCheckForUpdates)
+                }
+            }
+
+            Divider()
+
+            // The tip jar: one quiet line, never a prompt.
+            HStack(spacing: 8) {
+                Text("OWL is free. If it saves you time, a tip helps keep it going.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                Button("Leave a Tip…") { TipJar.open() }
                     .controlSize(.small)
             }
         }

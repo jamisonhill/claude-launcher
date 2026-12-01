@@ -14,13 +14,23 @@ let package = Package(
     ],
     dependencies: [
         // In-app Send Feedback form; reports land in this repo's REPORTS.md.
-        .package(url: "https://github.com/jamisonhill/ObedFeedback", branch: "main")
+        .package(url: "https://github.com/jamisonhill/ObedFeedback", branch: "main"),
+        // Check for Updates… — the Obed Works standard for direct-download Mac
+        // apps. EdDSA-signed appcast on obedworks.com (see publish.sh).
+        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.6.0")
     ],
     targets: [
         .executableTarget(
             name: "ClaudeLauncher",
-            dependencies: [.product(name: "ObedFeedback", package: "ObedFeedback")],
-            path: "Sources/ClaudeLauncher"
+            dependencies: [
+                .product(name: "ObedFeedback", package: "ObedFeedback"),
+                .product(name: "Sparkle", package: "Sparkle")
+            ],
+            path: "Sources/ClaudeLauncher",
+            // build.sh/release.sh put Sparkle.framework in Contents/Frameworks,
+            // the standard place; SwiftPM's default rpath only looks beside
+            // the binary.
+            linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
         )
     ]
 )

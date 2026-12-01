@@ -16,7 +16,10 @@ PRODUCT_NAME="ClaudeLauncher"
 APP_NAME="OWL — AI Launcher"
 DISPLAY_NAME="OWL — AI Launcher"
 BUNDLE_ID="com.jamisonhill.claudelauncher"
-VERSION="1.0.2"
+# Defaults to the latest release tag, so a local build reports the version
+# that's actually installed and Sparkle doesn't offer it an "update" to itself.
+VERSION="${VERSION:-$(git -C "$(dirname "$0")" describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')}"
+VERSION="${VERSION:-0.0.0}"
 
 cd "$(dirname "$0")"
 DIST="dist"
@@ -41,6 +44,14 @@ cp "$BINARY" "$APP/Contents/MacOS/$PRODUCT_NAME"
 # every one into Contents/Resources, where Bundle.module looks for it.
 for BUNDLE in "$(dirname "$BINARY")"/*.bundle; do
   [ -e "$BUNDLE" ] && cp -R "$BUNDLE" "$APP/Contents/Resources/"
+done
+
+# Embedded frameworks (Sparkle, for Check for Updates…) go in
+# Contents/Frameworks, where the binary's rpath points. ditto keeps the
+# framework's internal symlinks, which a plain cp -R can flatten.
+mkdir -p "$APP/Contents/Frameworks"
+for FRAMEWORK in "$(dirname "$BINARY")"/*.framework; do
+  [ -e "$FRAMEWORK" ] && ditto "$FRAMEWORK" "$APP/Contents/Frameworks/$(basename "$FRAMEWORK")"
 done
 
 # Regenerate the icon from source so it can never drift from Icon/make-icon.swift.
@@ -69,6 +80,12 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>LSMinimumSystemVersion</key>    <string>14.0</string>
     <key>NSHighResolutionCapable</key>   <true/>
     <key>NSPrincipalClass</key>          <string>NSApplication</string>
+    <!-- Sparkle: the appcast publish.sh updates, and the public half of the
+         Obed Works EdDSA key (private half in the login Keychain). Never
+         change the key: installed copies would refuse every update. -->
+    <key>SUFeedURL</key>                 <string>https://obedworks.com/ai-launcher/appcast.xml</string>
+    <key>SUPublicEDKey</key>             <string>agzJqhGLJUbBkIY4gjF2oVLL9QhuJa8Ody+WYTqVCV8=</string>
+    <key>SUEnableAutomaticChecks</key>   <true/>
 </dict>
 </plist>
 PLIST
