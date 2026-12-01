@@ -549,7 +549,7 @@ private struct LaunchPanel: View {
                 }
                 .frame(maxWidth: contentWidth)
 
-                Text("Colours the Terminal window so concurrent sessions are tellable apart. The window is titled after the project.")
+                Text("Colors the Terminal window so concurrent sessions are tellable apart. The window is titled after the project.")
                     .font(.system(size: 10))
                     .foregroundStyle(.tertiary)
                     .fixedSize(horizontal: false, vertical: true)

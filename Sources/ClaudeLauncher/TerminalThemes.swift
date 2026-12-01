@@ -16,14 +16,58 @@ import Foundation
 // machine with a completely different set.
 //
 // Only dark profiles are offered, and only the five most visually distinct of
-// them — see `availableProfileNames`.
+// them — see `availableProfileNames`. On top of those, the app ships its own
+// built-in themes (`builtInThemes`), defined here as colours rather than read
+// from Terminal, so they exist on every machine.
 //
 // One wrinkle worth knowing: opening a `.terminal` file *installs* it as a
 // profile. We therefore emit a small fixed set named "OWL — <theme>" and
 // rewrite those in place, rather than one throwaway profile per launch. The
 // user's own profiles are read but never modified.
 
+/// A theme the app defines itself rather than reading from Terminal.
+///
+/// Modeled on the profiles the user reaches for most — Clear Dark and
+/// Homebrew: a dark, slightly translucent background with one clear text
+/// colour, nothing loud behind the text.
+struct BuiltInTheme {
+    let name: String
+    /// Hex colour plus opacity; below 1 lets the blurred desktop show through.
+    let background: (hex: UInt32, alpha: Double)
+    let text: UInt32
+    let boldText: UInt32
+    let cursor: UInt32
+    let selection: UInt32
+}
+
 enum TerminalThemes {
+
+    /// Themes the app ships with. Each sits next to a favorite: three
+    /// phosphor-on-black siblings of Homebrew, and two tinted siblings of
+    /// Clear Dark.
+    static let builtInThemes: [BuiltInTheme] = [
+        // Homebrew's black glass, with the other classic monitor phosphors.
+        BuiltInTheme(name: "Amber", background: (0x000000, 0.90),
+                     text: 0xFFB000, boldText: 0xFFC94D,
+                     cursor: 0xFFB000, selection: 0x5C3D00),
+        BuiltInTheme(name: "Ice", background: (0x000000, 0.90),
+                     text: 0x5FD7FF, boldText: 0x9BE7FF,
+                     cursor: 0x5FD7FF, selection: 0x0F4A66),
+        // Clear Dark's frosted look, shifted toward a hue.
+        BuiltInTheme(name: "Midnight", background: (0x0B1220, 0.95),
+                     text: 0xDCE3EE, boldText: 0xF2F5FA,
+                     cursor: 0x8FA8CC, selection: 0x2A3D5C),
+        BuiltInTheme(name: "Plum", background: (0x1E1428, 0.95),
+                     text: 0xE6DDF2, boldText: 0xF4EFFA,
+                     cursor: 0xB79AD9, selection: 0x4A3460),
+        BuiltInTheme(name: "Forest", background: (0x0F1F17, 0.95),
+                     text: 0xD8EDDF, boldText: 0xEEF8F1,
+                     cursor: 0x7FC79A, selection: 0x2B4A38),
+    ]
+
+    static func builtInTheme(named name: String) -> BuiltInTheme? {
+        builtInThemes.first { $0.name == name }
+    }
 
     /// Prefix for every profile this app installs, so ours are obvious in
     /// Terminal → Settings → Profiles and never collide with the originals.
@@ -50,8 +94,8 @@ enum TerminalThemes {
         }
     }
 
-    /// How many themes the picker offers. A row of swatches is a glance-level
-    /// control; past a handful, picking one stops being a glance.
+    /// How many of Terminal's own profiles the picker offers, on top of the
+    /// built-in themes. Past a handful, picking one stops being a glance.
     static let maximumThemeCount = 5
 
     /// Backgrounds at or above this relative luminance are treated as light.
@@ -60,8 +104,8 @@ enum TerminalThemes {
     /// light-on-dark profiles, and below Silver Aerogel (0.57), which is not.
     private static let lightBackgroundThreshold = 0.45
 
-    /// The dark profiles offered in the picker: at most `maximumThemeCount`,
-    /// alphabetically.
+    /// The themes offered in the picker, alphabetically: at most
+    /// `maximumThemeCount` dark Terminal profiles, plus every built-in theme.
     ///
     /// Three filters, each earning its place:
     ///
@@ -76,12 +120,16 @@ enum TerminalThemes {
     static func availableProfileNames() -> [String] {
         guard let settings = terminalWindowSettings() else { return [] }
 
+        let builtInNames = builtInThemes.map(\.name)
+
+        // A Terminal profile sharing a built-in's name would be ambiguous, so
+        // the built-in wins and the profile isn't offered.
         let dark = settings.keys
-            .filter { !isInstalledByApp($0) }
+            .filter { !isInstalledByApp($0) && !builtInNames.contains($0) }
             .filter { isDark(profileNamed: $0) }
             .sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
 
-        return mostDistinct(among: dark, limit: maximumThemeCount)
+        return (mostDistinct(among: dark, limit: maximumThemeCount) + builtInNames)
             .sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
     }
 
@@ -166,12 +214,16 @@ enum TerminalThemes {
 
     /// Background colour of a profile, for drawing swatches in the picker.
     static func backgroundColor(forProfile name: String) -> NSColor? {
+        if let theme = builtInTheme(named: name) {
+            return color(theme.background.hex, alpha: theme.background.alpha)
+        }
         guard let profile = profileDictionary(named: name) else { return nil }
         return unarchivedColor(profile["BackgroundColor"])
     }
 
     /// Text colour of a profile, for drawing swatches in the picker.
     static func textColor(forProfile name: String) -> NSColor? {
+        if let theme = builtInTheme(named: name) { return color(theme.text) }
         guard let profile = profileDictionary(named: name) else { return nil }
         return unarchivedColor(profile["TextColor"])
     }
@@ -184,7 +236,9 @@ enum TerminalThemes {
     static func makeProfile(basedOn profileName: String,
                             runningScriptAt scriptPath: String,
                             windowTitle: String) -> URL? {
-        guard var profile = profileDictionary(named: profileName) else { return nil }
+        let base = builtInTheme(named: profileName).map(builtInProfile)
+            ?? profileDictionary(named: profileName)
+        guard var profile = base else { return nil }
 
         let installedName = installedPrefix + profileName
         profile["name"] = installedName
@@ -216,6 +270,51 @@ enum TerminalThemes {
             // Falling back to an unthemed window is better than not launching.
             return nil
         }
+    }
+
+    // MARK: - Built-in themes
+
+    /// Turns a built-in theme into a Terminal profile dictionary.
+    ///
+    /// Starts from the user's default profile so their font and spacing carry
+    /// over, then lays the theme's colours and Clear Dark's blur on top.
+    private static func builtInProfile(_ theme: BuiltInTheme) -> [String: Any]? {
+        var profile = defaultProfileName().flatMap(profileDictionary(named:))
+            ?? profileDictionary(named: "Basic")
+            ?? [:]
+
+        // Archiving an NSColor shouldn't fail; if it somehow does, returning
+        // nil makes the caller fall back to an unthemed window.
+        guard let background = archived(color(theme.background.hex, alpha: theme.background.alpha)),
+              let text = archived(color(theme.text)),
+              let bold = archived(color(theme.boldText)),
+              let cursor = archived(color(theme.cursor)),
+              let selection = archived(color(theme.selection)) else { return nil }
+
+        profile["BackgroundColor"] = background
+        profile["TextColor"] = text
+        profile["TextBoldColor"] = bold
+        profile["CursorColor"] = cursor
+        profile["SelectionColor"] = selection
+        // Same frosted-glass treatment as Clear Dark and Homebrew.
+        profile["BackgroundBlur"] = 0.5
+        profile["BackgroundBlurInactive"] = 0
+        profile["BackgroundSettingsForInactiveWindows"] = true
+        profile["ProfileCurrentVersion"] = profile["ProfileCurrentVersion"] ?? 2.07
+        return profile
+    }
+
+    /// An sRGB colour from a 0xRRGGBB value.
+    private static func color(_ hex: UInt32, alpha: Double = 1) -> NSColor {
+        NSColor(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255,
+                green: CGFloat((hex >> 8) & 0xFF) / 255,
+                blue: CGFloat(hex & 0xFF) / 255,
+                alpha: CGFloat(alpha))
+    }
+
+    /// Terminal stores colours as keyed-archived NSColor blobs.
+    private static func archived(_ color: NSColor) -> Data? {
+        try? NSKeyedArchiver.archivedData(withRootObject: color, requiringSecureCoding: false)
     }
 
     // MARK: - Reading Terminal's preferences
