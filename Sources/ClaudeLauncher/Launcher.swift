@@ -195,6 +195,7 @@ enum Launcher {
         clear
         # Title the window and tab after the project, for every tool and theme.
         printf '\\033]0;%s\\007' \(shellQuote(options.sessionName ?? project.name))
+        \(options.terminalTheme == nil ? "" : TerminalThemes.profileCleanupCommand)
         exec \(shellQuote(toolPath)) \(flags)
         """
 

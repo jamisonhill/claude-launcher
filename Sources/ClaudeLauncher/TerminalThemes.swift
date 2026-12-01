@@ -21,9 +21,12 @@ import Foundation
 // from Terminal, so they exist on every machine.
 //
 // One wrinkle worth knowing: opening a `.terminal` file *installs* it as a
-// profile. We therefore emit a small fixed set named "OWL — <theme>" and
-// rewrite those in place, rather than one throwaway profile per launch. The
-// user's own profiles are read but never modified.
+// profile, named after the file ("OWL - Clear Dark"). If that name is taken,
+// Terminal adds a number ("OWL - Clear Dark 2", "… 3") rather than replacing
+// it, so every themed launch used to leave one more profile behind — 90 had
+// piled up on the developer's machine. `profileCleanupCommand` clears them
+// out from inside each themed session. The user's own profiles are read but
+// never modified.
 
 /// A theme the app defines itself rather than reading from Terminal.
 ///
@@ -275,6 +278,62 @@ enum TerminalThemes {
             return nil
         }
     }
+
+    // MARK: - Cleaning up installed profiles
+
+    /// A line for the launch script that deletes this app's installed
+    /// profiles which no open tab is using.
+    ///
+    /// Run from inside the session, where it's Terminal's own shell talking
+    /// to Terminal — no Automation permission prompt, unlike the app sending
+    /// Apple Events itself. Profiles in use are skipped because deleting one
+    /// strips the colors from its window. So the count settles at roughly one
+    /// per open themed window, and closed windows' profiles go on the next
+    /// themed launch.
+    ///
+    /// Only names this app's files produce are touched: "OWL - …" and the
+    /// older "Claude - …". Runs in the background with output discarded, so
+    /// a failure (Terminal busy, scripting blocked) never delays or breaks
+    /// the session.
+    static let profileCleanupCommand = """
+    osascript >/dev/null 2>&1 <<'OWL_CLEANUP' &!
+    tell application "Terminal"
+        -- One query for every tab's profile. Walking windows one by one
+        -- fails if a window opens or closes mid-walk, which is exactly
+        -- when this runs. Retry a few times; if the list still can't be
+        -- read, delete nothing rather than risk stripping a live window.
+        set perWindow to missing value
+        repeat 3 times
+            try
+                set perWindow to name of current settings of every tab of every window
+                exit repeat
+            on error
+                delay 1
+            end try
+        end repeat
+        if perWindow is missing value then return
+        set inUse to {}
+        repeat with tabNames in perWindow
+            repeat with tabName in tabNames
+                set end of inUse to (tabName as text)
+            end repeat
+        end repeat
+        set doomed to {}
+        set allNames to name of every settings set
+        repeat with n in allNames
+            set n to n as text
+            if (n starts with "OWL - " or n starts with "Claude - ") and inUse does not contain n then
+                set end of doomed to n
+            end if
+        end repeat
+        repeat with n in doomed
+            try
+                delete settings set (n as text)
+            end try
+        end repeat
+    end tell
+    OWL_CLEANUP
+    """
 
     // MARK: - Built-in themes
 
