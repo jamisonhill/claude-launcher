@@ -435,6 +435,39 @@ final class LauncherStore: ObservableObject {
         restoreDefaultSelection()
     }
 
+    /// Takes one project out of the library without touching the folder.
+    ///
+    /// This is the only way to drop a project whose folder was moved or
+    /// deleted: the setup sheet lists only folders that exist on disk, so a
+    /// missing one never shows there to be unticked.
+    func removeProject(_ project: Project) {
+        projects.removeAll { $0.path == project.path }
+        library.projects = projects
+
+        // Clear every reference to the path, the same way applyCuration does,
+        // so nothing is left pointing at a project that's gone.
+        for index in sections.indices {
+            sections[index].projectPaths.removeAll { $0 == project.path }
+        }
+        library.sections = sections
+        library.save()
+
+        favorites.removeAll { $0 == project.path }
+        prefs.favorites = favorites
+        prefs.lastUsed.removeValue(forKey: project.path)
+        aliases.removeValue(forKey: project.path)
+        prefs.aliases = aliases
+        prefs.save()
+
+        if selectedPath == project.path { selectedPath = nil }
+        restoreDefaultSelection()
+    }
+
+    /// Whether the project's folder is still on disk.
+    func folderExists(_ project: Project) -> Bool {
+        FileManager.default.fileExists(atPath: project.path)
+    }
+
     func cancelCuration() {
         isShowingSetup = false
     }

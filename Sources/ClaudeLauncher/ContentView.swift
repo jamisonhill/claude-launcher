@@ -369,6 +369,12 @@ private struct ProjectRow: View {
 
             Divider()
             Button("Reveal in Finder") { store.revealProject(project) }
+                // Nothing to reveal once the folder has moved or been deleted.
+                .disabled(!store.folderExists(project))
+
+            Divider()
+            // Removes it from the app only; the folder on disk is untouched.
+            Button("Remove from Sidebar") { store.removeProject(project) }
         }
     }
 }
