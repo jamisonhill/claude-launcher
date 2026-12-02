@@ -20,6 +20,8 @@ session control and tests.**
 ## Phase 8 — 1.0.7/1.0.8: projects, themes, support site, updates [COMPLETE]
 
 ## Phase 9 — Sessions and quality [NEXT]
+- [x] Remove from Sidebar: context-menu item that drops a project even when
+      its folder was moved or deleted (554255e). Unreleased.
 - [ ] ← PAUSED HERE Session control: `--continue` / `--resume` /
       `--fork-session`. `--name` (1.0.7) already names each session after the
       project, so resumed sessions are findable.
